@@ -36,6 +36,18 @@ def test_april_2026_ingress():
     assert jd == pytest.approx(2461144.66851329, abs=1e-7)
 
 
+def test_start_endpoint():
+    jd = 2461144.66851329
+    target = solar_longitude(jd)
+    assert find_ingress(target, jd, jd + 0.5) == jd
+
+
+def test_end_endpoint():
+    jd = 2461144.66851329
+    target = solar_longitude(jd)
+    assert find_ingress(target, jd - 0.5, jd) == jd
+
+
 def test_rejects_invalid_target():
     with pytest.raises(ValueError):
         find_ingress(360, 2461144.5, 2461145.5)

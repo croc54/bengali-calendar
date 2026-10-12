@@ -4,29 +4,29 @@ from scipy.optimize import brentq
 from bengali_calendar.solar_position import solar_longitude
 
 
-def angular_difference(longitude: float, target: float) -> float:
-    return (longitude - target + 180.0) % 360.0 - 180.0
-
-
 def find_ingress(target: float, jd_start: float, jd_end: float) -> float:
     if not 0.0 <= target < 360.0:
         raise ValueError("Target longitude must be in [0, 360).")
     if jd_start >= jd_end:
         raise ValueError("jd_start must be earlier than jd_end.")
 
-    start = angular_difference(solar_longitude(jd_start), target)
-    end = angular_difference(solar_longitude(jd_end), target)
+    start_lon = solar_longitude(jd_start)
+    end_lon = solar_longitude(jd_end)
+    span = (end_lon - start_lon) % 360.0
 
-    if start == 0.0:
+    if not 0.0 < span <= 2.0:
+        raise ValueError("Interval must span at most 2° of solar motion.")
+
+    offset = (target - start_lon) % 360.0
+    if offset == 0.0:
         return jd_start
-    if end == 0.0:
-        return jd_end
-    if start * end > 0.0:
+    if offset > span:
         raise ValueError("The interval does not bracket the requested ingress.")
+    if offset == span:
+        return jd_end
 
-    return brentq(
-        lambda jd: angular_difference(solar_longitude(jd), target),
-        jd_start,
-        jd_end,
-        xtol=1e-10,
-    )
+    def f(jd: float) -> float:
+        advance = (solar_longitude(jd) - start_lon) % 360.0
+        return advance - offset
+
+    return brentq(f, jd_start, jd_end, xtol=1e-10)
