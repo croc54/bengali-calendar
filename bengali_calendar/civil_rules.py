@@ -50,7 +50,7 @@ def month_start_date(
 
         return day + timedelta(days=2 if tithi_end < ingress else 1)
 
-    return day + timedelta(days=1 if sunrise.date() == day else 2)
+    return day + timedelta(days=1)
 
 
 def month_start_for_ingress(ingress: datetime, sign: int) -> date:

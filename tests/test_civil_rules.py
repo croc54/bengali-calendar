@@ -21,7 +21,7 @@ def test_ingress_after_sunrise():
 def test_ingress_after_midnight():
     assert month_start_date(
         dt(17, 1), dt(16, 5, 30), 120
-    ) == date(2026, 7, 19)
+    ) == date(2026, 7, 18)
 
 
 def test_midnight_exception_tithi_continues():
@@ -118,7 +118,7 @@ def test_month_start_for_ordinary_ingress():
 def test_month_start_for_ingress_after_midnight():
     ingress = datetime(2026, 3, 15, 1, 3, tzinfo=IST)
 
-    assert month_start_for_ingress(ingress, 330) == date(2026, 3, 17)
+    assert month_start_for_ingress(ingress, 330) == date(2026, 3, 16)
 
 
 def test_karka_override_near_midnight():
@@ -131,3 +131,25 @@ def test_makara_override_near_midnight():
     ingress = datetime(2026, 1, 15, 0, 10, tzinfo=IST)
 
     assert month_start_for_ingress(ingress, 270) == date(2026, 1, 17)
+
+
+@pytest.mark.parametrize(
+    ("sign", "ingress", "expected"),
+    [
+        (270, datetime(2026, 1, 14, 15, 7, tzinfo=IST), date(2026, 1, 15)),
+        (300, datetime(2026, 2, 13, 4, 9, tzinfo=IST), date(2026, 2, 14)),
+        (330, datetime(2026, 3, 15, 1, 3, tzinfo=IST), date(2026, 3, 16)),
+        (0, datetime(2026, 4, 14, 9, 32, tzinfo=IST), date(2026, 4, 15)),
+        (30, datetime(2026, 5, 15, 6, 22, tzinfo=IST), date(2026, 5, 16)),
+        (60, datetime(2026, 6, 15, 12, 53, tzinfo=IST), date(2026, 6, 16)),
+        (90, datetime(2026, 7, 16, 23, 39, tzinfo=IST), date(2026, 7, 17)),
+        (120, datetime(2026, 8, 17, 7, 58, tzinfo=IST), date(2026, 8, 18)),
+        (150, datetime(2026, 9, 17, 7, 52, tzinfo=IST), date(2026, 9, 18)),
+        (180, datetime(2026, 10, 17, 19, 51, tzinfo=IST), date(2026, 10, 18)),
+        (210, datetime(2026, 11, 16, 19, 43, tzinfo=IST), date(2026, 11, 17)),
+        (240, datetime(2026, 12, 16, 10, 25, tzinfo=IST), date(2026, 12, 17)),
+    ],
+)
+def test_2026_month_starts_match_reference(sign, ingress, expected):
+    assert month_start_for_ingress(ingress, sign) == expected
+
