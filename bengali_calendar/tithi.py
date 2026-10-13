@@ -1,7 +1,11 @@
+from datetime import date, datetime, timedelta, timezone
+
+import swisseph as swe
 from scipy.optimize import brentq
 
 from bengali_calendar.lunar_position import lunar_longitude
 from bengali_calendar.solar_position import solar_longitude
+from bengali_calendar.sunrise import IST, sunrise
 
 
 def elongation(jd: float) -> float:
@@ -30,12 +34,33 @@ def tithi_end(jd: float) -> float:
     return brentq(f, jd, jd + 2.0, xtol=1e-10)
 
 
+def julian_day_utc(instant: datetime) -> float:
+    utc = instant.astimezone(timezone.utc)
+    hour = (
+        utc.hour
+        + utc.minute / 60
+        + utc.second / 3600
+        + utc.microsecond / 3_600_000_000
+    )
+    return swe.julday(utc.year, utc.month, utc.day, hour)
+
+
+def jd_to_ist(jd: float) -> datetime:
+    utc = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
+    return (utc + timedelta(days=jd - 2451545.0)).astimezone(IST)
+
+
+def sunrise_tithi(date_local: date) -> tuple[int, datetime]:
+    sunrise_time = sunrise(date_local)
+    jd = julian_day_utc(sunrise_time)
+    return tithi_number(jd), jd_to_ist(tithi_end(jd))
+
+
 if __name__ == "__main__":
-    import swisseph as swe
+    day = date(2026, 4, 14)
+    number, ending = sunrise_tithi(day)
+    print(f"Date: {day}")
+    print(f"Sunrise: {sunrise(day).isoformat()}")
+    print(f"Tithi at sunrise: {number}")
+    print(f"Tithi ends: {ending.isoformat()}")
 
-    jd = swe.julday(2026, 4, 14, 0.0)
-    end = tithi_end(jd)
-
-    print(f"Tithi: {tithi_number(jd)}")
-    print(f"Tithi ends at JD: {end:.8f}")
-    print(f"Duration from test instant: {(end - jd) * 24:.3f} hours")

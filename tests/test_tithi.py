@@ -43,3 +43,25 @@ def test_elongation_is_in_range():
     jd = swe.julday(2026, 4, 14, 0.0)
     assert 0 <= elongation(jd) < 360
 
+from datetime import date, timedelta
+
+from bengali_calendar.tithi import sunrise_tithi
+from bengali_calendar.sunrise import IST
+
+
+def test_sunrise_tithi_returns_number_and_aware_end():
+    number, ending = sunrise_tithi(date(2026, 4, 14))
+
+    assert 1 <= number <= 30
+    assert ending.tzinfo == IST
+    assert ending.date() >= date(2026, 4, 14)
+
+
+def test_sunrise_tithi_end_is_after_sunrise():
+    from bengali_calendar.sunrise import sunrise
+
+    day = date(2026, 4, 14)
+    _, ending = sunrise_tithi(day)
+
+    assert ending > sunrise(day)
+    assert ending.utcoffset() == timedelta(hours=5, minutes=30)
