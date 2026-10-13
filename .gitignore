@@ -25,3 +25,7 @@ Thumbs.db
 build/
 dist/
 *.egg-info/
+
+# Local repository export
+/repo2txt.py
+/cal_repo.txt
