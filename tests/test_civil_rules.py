@@ -102,3 +102,32 @@ def test_rejects_tithi_ending_before_sunrise():
             120,
             tithi_end=dt(16, 5, 0),
         )
+
+from datetime import date
+
+from bengali_calendar.civil_rules import month_start_for_ingress
+from bengali_calendar.sunrise import IST
+
+
+def test_month_start_for_ordinary_ingress():
+    ingress = datetime(2026, 4, 14, 9, 32, tzinfo=IST)
+
+    assert month_start_for_ingress(ingress, 0) == date(2026, 4, 15)
+
+
+def test_month_start_for_ingress_after_midnight():
+    ingress = datetime(2026, 3, 15, 1, 3, tzinfo=IST)
+
+    assert month_start_for_ingress(ingress, 330) == date(2026, 3, 17)
+
+
+def test_karka_override_near_midnight():
+    ingress = datetime(2026, 7, 17, 0, 10, tzinfo=IST)
+
+    assert month_start_for_ingress(ingress, 90) == date(2026, 7, 18)
+
+
+def test_makara_override_near_midnight():
+    ingress = datetime(2026, 1, 15, 0, 10, tzinfo=IST)
+
+    assert month_start_for_ingress(ingress, 270) == date(2026, 1, 17)
