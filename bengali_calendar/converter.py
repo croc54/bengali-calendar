@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -6,7 +5,7 @@ from functools import lru_cache
 from bengali_calendar.civil_rules import month_start_for_ingress
 from bengali_calendar.ingress import find_ingress
 from bengali_calendar.months import MONTHS, MONTHS_BENGALI
-from bengali_calendar.solar_position import solar_longitude
+from bengali_calendar.solar_position import METHODS, solar_longitude
 from bengali_calendar.sunrise import IST
 from bengali_calendar.tithi import jd_to_ist, julian_day_utc
 
@@ -43,21 +42,21 @@ class BengaliDate:
 
 
 def _find_ingress(
-    year: int, month: int, day: int, sign: int
+    year: int, month: int, day: int, sign: int, method: str = "drik"
 ) -> datetime:
     center = datetime(year, month, day, 12, tzinfo=IST)
     jd = julian_day_utc(center - timedelta(days=3))
     end = julian_day_utc(center + timedelta(days=3))
-    previous = solar_longitude(jd)
+    previous = solar_longitude(jd, method=method)
 
     while jd < end:
         next_jd = min(jd + 0.25, end)
-        current = solar_longitude(next_jd)
+        current = solar_longitude(next_jd, method=method)
         span = (current - previous) % 360.0
         offset = (sign - previous) % 360.0
 
         if 0.0 < span <= 2.0 and offset <= span:
-            return jd_to_ist(find_ingress(sign, jd, next_jd))
+            return jd_to_ist(find_ingress(sign, jd, next_jd, method=method))
 
         jd = next_jd
         previous = current
@@ -68,12 +67,14 @@ def _find_ingress(
     )
 
 
-@lru_cache(maxsize=32)
-def month_starts_for_year(year: int) -> tuple[tuple[date, int], ...]:
+@lru_cache(maxsize=64)
+def month_starts_for_year(
+    year: int, method: str = "drik"
+) -> tuple[tuple[date, int], ...]:
     starts = []
 
     for month, day, sign in INGRESS_DATES:
-        ingress = _find_ingress(year, month, day, sign)
+        ingress = _find_ingress(year, month, day, sign, method=method)
         start = month_start_for_ingress(ingress, sign)
         starts.append((start, sign // 30))
 
@@ -81,19 +82,26 @@ def month_starts_for_year(year: int) -> tuple[tuple[date, int], ...]:
 
 
 def _starts_near_bengali_year(
-    year: int,
+    year: int, method: str = "drik"
 ) -> tuple[tuple[date, int], ...]:
     starts = (
-        month_starts_for_year(year + 593)
-        + month_starts_for_year(year + 594)
+        month_starts_for_year(year + 593, method=method)
+        + month_starts_for_year(year + 594, method=method)
     )
     return tuple(sorted(starts))
 
 
-def gregorian_to_bengali(value: date) -> BengaliDate:
+def gregorian_to_bengali(
+    value: date, method: str = "drik"
+) -> BengaliDate:
+    if method not in METHODS:
+        raise ValueError(
+            f"Unknown calculation method {method!r}; choose from {', '.join(METHODS)}."
+        )
+
     starts = (
-        month_starts_for_year(value.year - 1)
-        + month_starts_for_year(value.year)
+        month_starts_for_year(value.year - 1, method=method)
+        + month_starts_for_year(value.year, method=method)
     )
     previous_starts = [item for item in starts if item[0] <= value]
 
@@ -123,7 +131,13 @@ def bengali_to_gregorian(
     day: int,
     month: str | int,
     year: int,
+    method: str = "drik",
 ) -> date:
+    if method not in METHODS:
+        raise ValueError(
+            f"Unknown calculation method {method!r}; choose from {', '.join(METHODS)}."
+        )
+
     if isinstance(month, str):
         try:
             month_index = MONTHS.index(month.title())
@@ -143,7 +157,7 @@ def bengali_to_gregorian(
     if not isinstance(day, int) or isinstance(day, bool):
         raise ValueError("Day must be an integer.")
 
-    starts = _starts_near_bengali_year(year)
+    starts = _starts_near_bengali_year(year, method=method)
     boishakh_starts = [
         start
         for start, index in starts

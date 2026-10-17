@@ -16,7 +16,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  bangla-calendar to-bengali 2026-10-14\n"
             "  bangla-calendar to-gregorian 27 Ashwin 1433\n"
-            "  bangla-calendar --method drik to-bengali 2026-10-14"
+            "  bangla-calendar --method drik to-bengali 2026-10-14\n"
+            "  bangla-calendar --method suryasiddhanta to-bengali 2026-10-14"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -60,15 +61,10 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
 
-    if args.method == "suryasiddhanta":
-        parser.error(
-            "the Surya Siddhanta method is not implemented yet"
-        )
-
     try:
         if args.command == "to-bengali":
             gregorian_date = date.fromisoformat(args.date)
-            result = gregorian_to_bengali(gregorian_date)
+            result = gregorian_to_bengali(gregorian_date, method=args.method)
 
             print(
                 f"{gregorian_date.isoformat()} -> "
@@ -86,6 +82,7 @@ def main() -> None:
                 args.day,
                 month,
                 args.year,
+                method=args.method,
             )
             print(
                 f"{args.day} {args.month} {args.year} -> "
