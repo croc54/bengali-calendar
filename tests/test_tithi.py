@@ -1,3 +1,4 @@
+
 import pytest
 import swisseph as swe
 
@@ -65,3 +66,30 @@ def test_sunrise_tithi_end_is_after_sunrise():
 
     assert ending > sunrise(day)
     assert ending.utcoffset() == timedelta(hours=5, minutes=30)
+
+
+
+def test_ss_tithi_end_advances_to_next_tithi():
+    jd = swe.julday(2026, 9, 17, 0.0)
+    method = "suryasiddhanta"
+    end = tithi_end(jd, method=method)
+
+    assert jd < end < jd + 2.0
+    assert tithi_number(end - 1e-5, method=method) == tithi_number(jd, method=method)
+    assert tithi_number(end + 1e-5, method=method) != tithi_number(jd, method=method)
+
+
+def test_ss_sunrise_tithi_uses_ss_tithi_boundaries():
+    day = date(2026, 9, 17)
+    _, drik_end = sunrise_tithi(day, method="drik")
+    number, ss_end = sunrise_tithi(day, method="suryasiddhanta")
+
+    assert 1 <= number <= 30
+    assert ss_end.tzinfo == IST
+    assert abs((ss_end - drik_end).total_seconds()) > 60
+
+
+def test_tithi_rejects_unknown_method():
+    jd = swe.julday(2026, 9, 17, 0.0)
+    with pytest.raises(ValueError, match="Unknown calculation method"):
+        tithi_number(jd, method="unknown")

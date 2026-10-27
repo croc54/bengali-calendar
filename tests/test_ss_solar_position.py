@@ -102,3 +102,11 @@ def test_suryasiddhanta_conversion_round_trips_around_month_boundaries():
                 bengali.year,
                 method="suryasiddhanta",
             ) == gregorian
+
+
+def test_ss_lunar_longitude_and_elongation_are_normalized():
+    from bengali_calendar.ss_solar_position import ss_elongation, ss_moon_longitude
+
+    jd = jd_utc(2026, 9, 17, 0.0)
+    assert 0.0 <= ss_moon_longitude(jd) < 360.0
+    assert 0.0 <= ss_elongation(jd) < 360.0

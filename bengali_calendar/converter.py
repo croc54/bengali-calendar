@@ -1,3 +1,5 @@
+
+
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -75,7 +77,7 @@ def month_starts_for_year(
 
     for month, day, sign in INGRESS_DATES:
         ingress = _find_ingress(year, month, day, sign, method=method)
-        start = month_start_for_ingress(ingress, sign)
+        start = month_start_for_ingress(ingress, sign, method=method)
         starts.append((start, sign // 30))
 
     return tuple(sorted(starts))
@@ -222,3 +224,4 @@ if __name__ == "__main__":
             f"{result.year} ({result.day} "
             f"{result.month_name_bengali} {result.year})"
         )
+

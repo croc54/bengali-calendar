@@ -53,7 +53,9 @@ def month_start_date(
     return day + timedelta(days=1)
 
 
-def month_start_for_ingress(ingress: datetime, sign: int) -> date:
+def month_start_for_ingress(
+    ingress: datetime, sign: int, method: str = "drik"
+) -> date:
     if ingress.tzinfo is None:
         raise ValueError("Ingress must be timezone-aware.")
 
@@ -79,7 +81,7 @@ def month_start_for_ingress(ingress: datetime, sign: int) -> date:
         <= MIDNIGHT_WINDOW
         and sign not in (90, 270)
     ):
-        _, tithi_end = sunrise_tithi(relevant_sunrise.date())
+        _, tithi_end = sunrise_tithi(relevant_sunrise.date(), method=method)
 
     return month_start_date(
         ingress,
