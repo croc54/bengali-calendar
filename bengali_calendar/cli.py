@@ -5,7 +5,9 @@ from datetime import date
 from bengali_calendar.converter import (
     bengali_to_gregorian,
     gregorian_to_bengali,
+    month_starts_for_year,
 )
+from bengali_calendar.months import MONTHS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -16,7 +18,9 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  bangla-calendar to-bengali 2026-10-14\n"
             "  bangla-calendar to-gregorian 27 Ashwin 1433\n"
-            "  bangla-calendar --method drik to-bengali 2026-10-14\n"
+            "  bangla-calendar month-start 2027\n"
+            "  bangla-calendar --method drik month-start 2027\n"
+            "  bangla-calendar --method suryasiddhanta month-start 2027\n"
             "  bangla-calendar --method suryasiddhanta to-bengali 2026-10-14"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -54,6 +58,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     to_gregorian.add_argument("year", type=int, help="Bangabda year.")
 
+    month_start = commands.add_parser(
+        "month-start",
+        help="List Bengali month starts in a Gregorian year.",
+        description=(
+            "Show the Gregorian dates on which Bengali months begin "
+            "during a Gregorian calendar year."
+        ),
+    )
+    month_start.add_argument(
+        "year",
+        type=int,
+        help="Gregorian year.",
+    )
+
     return parser
 
 
@@ -64,7 +82,10 @@ def main() -> None:
     try:
         if args.command == "to-bengali":
             gregorian_date = date.fromisoformat(args.date)
-            result = gregorian_to_bengali(gregorian_date, method=args.method)
+            result = gregorian_to_bengali(
+                gregorian_date,
+                method=args.method,
+            )
 
             print(
                 f"{gregorian_date.isoformat()} -> "
@@ -84,10 +105,31 @@ def main() -> None:
                 args.year,
                 method=args.method,
             )
+
             print(
                 f"{args.day} {args.month} {args.year} -> "
                 f"{result.isoformat()}"
             )
+
+        elif args.command == "month-start":
+            print(
+                f"Bengali month starts during {args.year} "
+                f"({args.method}):"
+            )
+
+            for start, index in month_starts_for_year(
+                args.year,
+                method=args.method,
+            ):
+                result = gregorian_to_bengali(
+                    start,
+                    method=args.method,
+                )
+
+                print(
+                    f"{start:%Y-%m-%d}  =  "
+                    f"1 {MONTHS[index]} {result.year}"
+                )
 
     except ValueError as exc:
         parser.error(str(exc))
