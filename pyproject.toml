@@ -1,3 +1,8 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "bengali-calendar"
 version = "0.1.0"
@@ -6,6 +11,13 @@ dependencies = [
     "pyswisseph>=2.10.3.2",
     "scipy>=1.18.1",
 ]
+
+[project.scripts]
+bangla-calendar = "bengali_calendar.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bengali_calendar*"]
+exclude = ["tests*", "data*"]
 
 [dependency-groups]
 dev = [
